@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+bcak/venv/
+.env
+
+# Node
+front/node_modules/
+front/dist/
+
+# IDE
+.idea/
+
+# Логи и временное
+*.log

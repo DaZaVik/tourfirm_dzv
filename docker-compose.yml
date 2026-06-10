@@ -1,0 +1,49 @@
+# Полный стек Travel CRM: PostgreSQL + FastAPI backend + React frontend.
+#   docker compose up --build
+# Фронт:   http://localhost:8080
+# Backend: http://localhost:8000  (Swagger: /docs)
+# Демо-вход: admin / admin
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: tourfirm
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d tourfirm"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./bcak
+    environment:
+      DATABASE_URL: postgresql://postgres:admin@db:5432/tourfirm
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    # Наполняем БД демо-данными, затем поднимаем API
+    command: sh -c "python seed_data.py && uvicorn main:app --host 0.0.0.0 --port 8000"
+    restart: unless-stopped
+
+  front:
+    build:
+      context: ./front
+      args:
+        VITE_API_URL: http://localhost:8000
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  pgdata:
